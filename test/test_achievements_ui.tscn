@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://lqd0kepsfm3o"]
+
+[ext_resource type="Script" uid="uid://75x1v83r3v7o" path="res://test/test_achievements_ui.gd" id="1"]
+
+[node name="TestAchievements" type="Control" unique_id=619801895]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1412119510]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="VBox" unique_id=2102223917]
+layout_mode = 2
+text = "IFSCstation SDK — achievements test (talks to achievementd over its socket)"
+
+[node name="HBox" type="HBoxContainer" parent="VBox" unique_id=1704631515]
+layout_mode = 2
+
+[node name="Snapshot" type="Button" parent="VBox/HBox" unique_id=1181027621]
+layout_mode = 2
+text = "snapshot half-life"
+
+[node name="Unlock" type="Button" parent="VBox/HBox" unique_id=93566095]
+layout_mode = 2
+text = "unlock headcrab-killer"
+
+[node name="Event" type="Button" parent="VBox/HBox" unique_id=2121859883]
+layout_mode = 2
+text = "event fnf notes-hit x260"
+
+[node name="Log" type="RichTextLabel" parent="VBox" unique_id=1247080574]
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+
+[connection signal="pressed" from="VBox/HBox/Snapshot" to="." method="_on_snapshot_pressed"]
+[connection signal="pressed" from="VBox/HBox/Unlock" to="." method="_on_unlock_pressed"]
+[connection signal="pressed" from="VBox/HBox/Event" to="." method="_on_event_pressed"]
