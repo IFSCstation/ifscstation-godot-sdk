@@ -12,7 +12,8 @@ addons/ifscstation/
 ├── core/
 │   └── connection.gd      # IFSCConnection — JSON-lines socket client
 └── daemons/
-    └── achievements.gd    # IFSCAchievements — snapshot / unlock / event
+    ├── achievements.gd    # IFSCAchievements — snapshot / unlock / event
+    └── tracking.gd        # IFSCTracking — per-frame shared-memory read + status/set_hue
 ```
 
 ## Install
@@ -53,6 +54,25 @@ daemon defaults to the current user.
 For the full API reference (every method, result/error shapes, error codes and patterns),
 see [docs/achievements.md](docs/achievements.md).
 
+### Tracking
+
+`IFSCstation.tracking` (`IFSCTracking`) reads `station-trackd`'s shared-memory block once
+per frame — no socket round-trip — so a game can position objects from the two optical
+players every frame:
+
+```gdscript
+func _process(_delta: float) -> void:
+    for entry in IFSCstation.tracking.poll():
+        print(entry.id, entry.x, entry.y, entry.status, entry.buttons, entry.gx)
+```
+
+`poll()` returns the last good snapshot when the block is missing or torn, and
+`block_available` / `last_reject` / `stale_reads` expose why. `players()`, `set_hue()`,
+`is_available()` and `status()` are socket calls. `status` semantics: `VISIBLE` (blob this
+frame), `LOST` (recent, last position held), `UNKNOWN` (never seen).
+
+Full reference and the demo scene: [docs/tracking.md](docs/tracking.md).
+
 ### Response shape
 
 Success: `{ "ok": true, "result": {...} }`.
@@ -75,9 +95,14 @@ accessor on the `IFSCstation` autoload (mirroring `achievements` in `ifscstation
 
 ## Testing
 
-The repo itself is a Godot project with two test entry points in `test/`:
+The repo itself is a Godot project with two demos and two test entry points:
 
+- **Achievements demo**: `res://demo/trophy_unlock_demo.tscn` — enter a game id, trophy ids, an optional username and an optional socket path, then press `Unlock` or `Snapshot`. Each response is printed as JSON so you can inspect `result.unlocked` / `result.already_earned` or the daemon error. Press `Unlock` twice to see idempotency.
+- **Tracking demo**: `res://demo/tracking_demo.tscn` — one 3D box per player driven by the shared-memory tracking block, with status/position/area/buttons/gyro labels and a fallback message when `trackd` is not running. `IFSC_TRACKD_STATE` / `IFSC_TRACKD_SOCKET` override the defaults.
 - **UI test scene** (main scene): open the repo in the Godot editor and play it — buttons fire `snapshot`/`unlock`/`event` against the running daemon and print JSON responses.
-- **Headless assertion script**: `godot --headless --path . -s res://test/test_achievements.gd` — expects `18/18 passed`, exit 0.
+- **Headless assertion scripts**:
+  - `godot --headless --path . -s res://test/test_achievements.gd` — expects `18/18 passed`, exit 0.
+  - `godot --headless --path . -s res://test/test_tracking.gd` — expects `44/44 passed`, exit 0 (skips the live section when `trackd` is absent).
 
-Both require the `achievementd` socket to be reachable (systemd `.socket` unit active).
+The achievements tests require the `achievementd` socket (systemd `.socket` unit active);
+the tracking tests need nothing but a build of Godot.
